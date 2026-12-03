@@ -1,0 +1,90 @@
+name: Plugin CI - webservice_mcp
+
+# moodle-plugin-ci (MoodleHQ) no plugin MCP (vendorizado de onbirdev/moodle-webservice_mcp
+# + patches da Ivana, ver .devcontainer/docs/MCP-CLAUDE.md). Roda em PR para a main que
+# toque o plugin, o script de setup ou este workflow. O PHPUnit inclui os testes do upstream
+# e o teste do patch (GET -> 405).
+
+on:
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'webservice/mcp/**'
+      - '.devcontainer/tools/mcp-setup.php'
+      - '.github/workflows/plugin-ci-mcp.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: plugin-ci-mcp-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugin-ci:
+    name: moodle-plugin-ci (webservice/mcp)
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    services:
+      database:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          path: ivana-academy
+          fetch-depth: 1
+
+      - name: Setup PHP (mesma versao da producao)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: ctype, mbstring, libxml, mysqli, pdo_mysql, zip, gd, intl, soap, curl, dom, iconv, json, xml, bcmath
+          ini-values: memory_limit=-1
+          coverage: none
+        env:
+          COMPOSER_NO_AUDIT: 1
+
+      - name: Install moodle-plugin-ci
+        run: |
+          composer create-project -n --no-dev --prefer-dist moodlehq/moodle-plugin-ci ci ^4
+          echo "$(pwd)/ci/bin" >> $GITHUB_PATH
+          echo "$(pwd)/ci/vendor/bin" >> $GITHUB_PATH
+        env:
+          COMPOSER_NO_AUDIT: 1
+
+      - name: Lint do script de setup
+        run: php -l ivana-academy/.devcontainer/tools/mcp-setup.php
+
+      - name: Install Moodle 4.5 + plugin
+        run: |
+          moodle-plugin-ci install \
+            --plugin ./ivana-academy/webservice/mcp \
+            --branch MOODLE_405_STABLE \
+            --db-type mariadb --db-host 127.0.0.1 --db-user root --db-pass root --db-name moodle
+        env:
+          MOODLE_BRANCH: MOODLE_405_STABLE
+
+      - name: phplint
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phplint
+
+      - name: phpcs (Moodle Coding Style)
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpcs --max-warnings 10
+
+      - name: savepoints / version.php
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci savepoints
+
+      - name: PHPUnit
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpunit --fail-on-warning
