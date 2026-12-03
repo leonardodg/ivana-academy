@@ -21,7 +21,7 @@ Leitura: `core_webservice_get_site_info`, `core_course_get_courses_by_field`,
 `core_user_get_users`, `core_enrol_get_course_enrolment_methods`, `core_enrol_get_enrolled_users`,
 `core_enrol_get_users_courses`, `core_group_get_course_groups`, `core_group_get_group_members`.
 
-Escrita: `enrol_manual_enrol_users`, `core_group_create_groups`, `core_group_add_group_members`.
+Escrita: `core_user_create_users` (aluno novo; desde 03/12/2026), `enrol_manual_enrol_users`, `core_group_create_groups`, `core_group_add_group_members`.
 
 Para mudar a lista: pela interface do Moodle, e atualize os passos 7 e 11 abaixo.
 
@@ -98,8 +98,10 @@ mcli admin/cli/cfg.php --name=auth
 # 2. protocolo MCP, mantendo o rest da loja
 mcli admin/cli/cfg.php --name=webserviceprotocols --set=rest,mcp
 
-# 3. autenticacao Web services (a conta do Claude nao entra no site), mantendo email
-mcli admin/cli/cfg.php --name=auth --set=email,webservice
+# 3. NAO precisa: a autenticacao "Web services" so vale para login por usuario/senha na API
+#    (webservice/lib.php, WEBSERVICE_AUTHMETHOD_USERNAME). Com token ela nao e consultada;
+#    testado no staging 03/12/2026: auth=email, token ok, login do claude-mcp recusado.
+#    Obrigatorio e o protocolo do passo 2 (sem ele: HTTP 403 mesmo com token valido).
 
 # 4. instrucoes enviadas no initialize (+ conferir id do papel student = 5)
 mcli admin/cli/cfg.php --component=webservice_mcp --name=instructions --set="Moodle da Ivana Academy. Use para matricular alunos em cursos e turmas. Ache o aluno por e-mail (core_user_get_users_by_field) e o curso (core_course_search_courses). Matricule com enrol_manual_enrol_users, papel student (roleid 5). Turma = grupo do curso (core_group_*). Confirme com a pessoa antes de qualquer escrita."
@@ -189,6 +191,27 @@ curl -s -o /dev/null -w '%{http_code}\n' https://ivana.academy/webservice/mcp/se
 
 Mudar funções ou permissões depois: pela interface (*Servidor › Web services › Serviços
 externos* e *Usuários › Permissões › Definir papéis › MCP Claude (matrículas)*), e atualize esta lista.
+
+### Aluno novo: `core_user_create_users` (adicionado em 03/12/2026)
+
+Testado no staging: cria a conta (auth `manual`, username = e-mail minúsculo, `createpassword: 1`),
+a plataforma envia a senha por e-mail na hora (`setnew_password_and_mail`) e força a troca no 1º login.
+E-mail repetido é recusado (`allowaccountssameemail = 0`); atualizar/apagar usuário continua bloqueado.
+`lang` padrão do site é `es_ar` (BR: `pt_br`). O backup do moodledata não traz `lang/`: no staging só existe `en`.
+
+```bash
+# A. permissao de criar usuario (papel passa a ter 18)
+mphp '$role = $DB->get_record("role", ["shortname" => "mcpclaude"], "*", MUST_EXIST);
+assign_capability("moodle/user:create", CAP_ALLOW, $role->id, context_system::instance()->id, true);
+echo "permitir: moodle/user:create\n";'
+# B. funcao no servico (passa a ter 15)
+mphp 'require_once($CFG->dirroot . "/webservice/lib.php");
+$servico = $DB->get_record("external_services", ["shortname" => "mcp_ivana"], "*", MUST_EXIST);
+(new webservice())->add_external_function_to_service("core_user_create_users", $servico->id);
+echo "funcao: core_user_create_users\n";'
+# C. caches
+mcli admin/cli/purge_caches.php && echo "caches limpos"
+```
 
 ### Token (segredo — nunca no git, chat ou e-mail)
 

@@ -75,3 +75,28 @@ UPGRADING-CURRENT.md
 # Staging local (dados reais de producao)
 .devcontainer/staging/data/
 *.sql.gz
+
+# Backups da producao como vem da VPS (/backups): dados pessoais de alunos.
+# So na raiz e no .devcontainer: *.sql/*.pem existem no core do Moodle (lib/).
+/*.sql
+/*.bkp
+/*.dump
+/*.tar.gz
+/db_moodle_academy*
+/moodledata_academy*
+.devcontainer/**/*.bkp
+.devcontainer/**/*.tar.gz
+.devcontainer/**/db_moodle_academy*
+.devcontainer/**/moodledata_academy*
+
+# Tokens, chaves e variaveis de ambiente (MCP do Claude, APIs)
+mcp-token*
+*-mcp-token
+.mcp.json
+/.env
+/.env.*
+/*.env
+.devcontainer/**/.env
+/*.pem
+/*.p12
+.devcontainer/**/*.pem
