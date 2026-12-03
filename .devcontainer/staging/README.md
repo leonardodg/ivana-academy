@@ -39,6 +39,26 @@ produção**: os hashes vêm no dump.
 O `restore.sh` também roda `upgrade.php`, que instala os plugins novos da branch (ex.:
 `local_seo`). O código é montado direto do checkout, então editar um arquivo aparece sem restart.
 
+## Stack permanente (sempre pronta para testar atualizações)
+
+Banco no volume `ivana-staging_dbdata` e moodledata em `~/ivana-staging/moodledata`, fora do
+checkout. Assim qualquer checkout ou worktree reaproveita a mesma cópia: o projeto compose é
+sempre `ivana-staging`, e subir de outro checkout só troca o código montado.
+
+```bash
+export STAGING_DATA=~/ivana-staging/moodledata        # coloque no ~/.zshrc
+# primeira vez / atualizar a cópia (backup novo da produção):
+STAGING_RESET=1 .devcontainer/staging/restore.sh ~/ivana-staging/db_*.tar.gz ~/ivana-staging/moodledata_*.tar.gz
+# dia a dia (de qualquer checkout/worktree):
+docker compose -f .devcontainer/staging/compose.yml up -d --wait
+docker compose -f .devcontainer/staging/compose.yml exec -T -u www-data moodle php admin/cli/upgrade.php --non-interactive
+```
+
+- **Mac M\*:** a imagem é só amd64 (`platform: linux/amd64`, roda emulada; o upgrade demora mais).
+- **Web services / MCP:** `STAGING_WEBSERVICES=1 docker compose ... up -d`. Tokens só locais
+  (`.devcontainer/tools/mcp-setup.php --apply --token=...`); ver `docs/MCP-CLAUDE.md`.
+- Nunca envia e-mail (`noemailever` + e-mails `user<id>@staging.invalid`) e o cron fica desligado.
+
 ## 3. Desligar / apagar
 
 ```bash
