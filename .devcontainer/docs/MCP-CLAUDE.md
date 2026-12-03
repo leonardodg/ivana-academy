@@ -98,8 +98,10 @@ mcli admin/cli/cfg.php --name=auth
 # 2. protocolo MCP, mantendo o rest da loja
 mcli admin/cli/cfg.php --name=webserviceprotocols --set=rest,mcp
 
-# 3. autenticacao Web services (a conta do Claude nao entra no site), mantendo email
-mcli admin/cli/cfg.php --name=auth --set=email,webservice
+# 3. NAO precisa: a autenticacao "Web services" so vale para login por usuario/senha na API
+#    (webservice/lib.php, WEBSERVICE_AUTHMETHOD_USERNAME). Com token ela nao e consultada;
+#    testado no staging 03/12/2026: auth=email, token ok, login do claude-mcp recusado.
+#    Obrigatorio e o protocolo do passo 2 (sem ele: HTTP 403 mesmo com token valido).
 
 # 4. instrucoes enviadas no initialize (+ conferir id do papel student = 5)
 mcli admin/cli/cfg.php --component=webservice_mcp --name=instructions --set="Moodle da Ivana Academy. Use para matricular alunos em cursos e turmas. Ache o aluno por e-mail (core_user_get_users_by_field) e o curso (core_course_search_courses). Matricule com enrol_manual_enrol_users, papel student (roleid 5). Turma = grupo do curso (core_group_*). Confirme com a pessoa antes de qualquer escrita."
