@@ -34,7 +34,7 @@ $CFG->smtppass      = '';
 $CFG->airnotifierurl       = '';     // push no celular dos alunos
 $CFG->airnotifieraccesskey = '';
 // Web services so quando for testar a API/MCP (STAGING_WEBSERVICES=1). Os tokens da producao
-// sao apagados pelo anonymize.sql; os de teste sao criados localmente (mcp-setup.php --token).
+// sao apagados pelo anonymize.sql; os de teste sao criados localmente (docs/MCP-CLAUDE.md, "Token").
 $CFG->enablewebservices    = (int) (bool) getenv('STAGING_WEBSERVICES');
 $CFG->enablemobilewebservice = 0;
 

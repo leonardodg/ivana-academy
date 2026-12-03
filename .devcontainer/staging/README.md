@@ -56,7 +56,7 @@ docker compose -f .devcontainer/staging/compose.yml exec -T -u www-data moodle p
 
 - **Mac M\*:** a imagem é só amd64 (`platform: linux/amd64`, roda emulada; o upgrade demora mais).
 - **Web services / MCP:** `STAGING_WEBSERVICES=1 docker compose ... up -d`. Tokens só locais
-  (`.devcontainer/tools/mcp-setup.php --apply --token=...`); ver `docs/MCP-CLAUDE.md`.
+  (passo 15 / "Token" em `docs/MCP-CLAUDE.md`, apontando o arquivo para `/var/www/moodledata`).
 - Nunca envia e-mail (`noemailever` + e-mails `user<id>@staging.invalid`) e o cron fica desligado.
 
 ## 3. Desligar / apagar
