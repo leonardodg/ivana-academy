@@ -6,5 +6,8 @@
 theme/moove
 theme/ivana
 
+# Protocolo MCP (Claude Code) - vendorizado de onbirdev/moodle-webservice_mcp v0.9.0 + patches
+webservice/mcp
+
 # Plugin de disponibilidade por matrículas (Trilha 4 - descomentar quando instalado)
 # availability/condition/enrol_dates

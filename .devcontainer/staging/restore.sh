@@ -18,7 +18,7 @@ cd "$(dirname "$0")"
 
 DUMP="${1:?uso: restore.sh <dump.sql.gz> [moodledata.tar.gz]}"
 MDATA="${2:-}"
-DATA_DIR="./data/moodledata"
+DATA_DIR="${STAGING_DATA:-./data/moodledata}"   # STAGING_DATA: fora do checkout (stack permanente)
 PORT="${STAGING_PORT:-8543}"
 URL="https://localhost:${PORT}"
 log() { echo "[$(date +%H:%M:%S)] $*"; }
@@ -71,6 +71,9 @@ fi
 rm -f "$DATA_DIR/climaintenance.html"
 
 # 4. Moodle ---------------------------------------------------------------------------
+# Docker Desktop (Mac) nao cria o alvo do bind-mount do config.php dentro de outro bind-mount:
+# o arquivo precisa existir no checkout (ele e gitignored).
+[ -e ../../config.php ] || touch ../../config.php
 log "🚀 Subindo o Moodle (imagem de producao + codigo deste checkout)"
 dc up -d moodle
 for _ in $(seq 1 60); do

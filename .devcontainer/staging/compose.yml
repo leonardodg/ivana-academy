@@ -31,11 +31,13 @@ services:
 
   moodle:
     image: leodg/moodle-academy:${IMAGE_TAG:-4.5.15-php8.3}
+    platform: linux/amd64                    # a imagem so existe p/ amd64 (Mac M* roda emulado)
     depends_on:
       db:
         condition: service_healthy
     environment:
       ENVIRONMENT: staging
+      STAGING_WEBSERVICES: ${STAGING_WEBSERVICES:-0}   # 1 = testar web services/MCP (tokens locais)
       MOODLE_URL: https://localhost:${STAGING_PORT:-8543}
       CRON_ENABLED: "false"                  # sem crontab no container
       PHP_OPCACHE_VALIDATE_TIMESTAMPS: "1"   # codigo editado aparece sem restart

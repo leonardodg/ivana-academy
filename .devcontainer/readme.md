@@ -141,6 +141,8 @@ docker compose \
 Producao (EC2) usa `.devcontainer/production/compose.yml` e os scripts ao lado
 (`deploy.sh` roda no CI). Ver [docs/PRODUCTION.md](docs/PRODUCTION.md).
 
+MCP (Claude Code ↔ Moodle, matrículas e turmas): [docs/MCP-CLAUDE.md](docs/MCP-CLAUDE.md).
+
 ### Via environment variable (avoids typing every time)
 
 ```bash
