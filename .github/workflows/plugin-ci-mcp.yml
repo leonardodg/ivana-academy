@@ -48,7 +48,7 @@ jobs:
         with:
           php-version: '8.3'
           extensions: ctype, mbstring, libxml, mysqli, pdo_mysql, zip, gd, intl, soap, curl, dom, iconv, json, xml, bcmath
-          ini-values: memory_limit=-1
+          ini-values: memory_limit=-1, max_input_vars=5000
           coverage: none
         env:
           COMPOSER_NO_AUDIT: 1
@@ -58,6 +58,9 @@ jobs:
           composer create-project -n --no-dev --prefer-dist moodlehq/moodle-plugin-ci ci ^4
           echo "$(pwd)/ci/bin" >> $GITHUB_PATH
           echo "$(pwd)/ci/vendor/bin" >> $GITHUB_PATH
+          # O PHPUnit do Moodle exige o locale en_AU (sem ele o init falha sem mensagem).
+          sudo locale-gen en_AU.UTF-8
+          echo "NVM_DIR=$HOME/.nvm" >> $GITHUB_ENV
         env:
           COMPOSER_NO_AUDIT: 1
 
@@ -69,8 +72,9 @@ jobs:
           moodle-plugin-ci install \
             --plugin ./ivana-academy/webservice/mcp \
             --branch MOODLE_405_STABLE \
-            --db-type mariadb --db-host 127.0.0.1 --db-user root --db-pass root --db-name moodle
+            --db-host 127.0.0.1 --db-user root --db-pass root --db-name moodle
         env:
+          DB: mariadb
           MOODLE_BRANCH: MOODLE_405_STABLE
 
       - name: phplint
@@ -80,6 +84,10 @@ jobs:
       - name: phpcs (Moodle Coding Style)
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci phpcs --max-warnings 10
+
+      - name: validate (estrutura do plugin)
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci validate
 
       - name: savepoints / version.php
         if: ${{ !cancelled() }}
